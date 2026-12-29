@@ -98,15 +98,14 @@
 
   // Portrait éclairé en direct : la photo reçoit les projecteurs grâce à son relief
   const load = src => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = src; });
-  all('img[data-photo]').forEach(im => { im.src = PHOTO.image; });
-  const photos = Promise.all([load(PHOTO.image), load(PHOTO.relief)]);
-  const light = async box => {
+  all('img[data-photo]').forEach(im => { im.src = (im.dataset.photo ? PHOTO_BUNKER : PHOTO).image; });
+  const light = async (box, photo) => {
     const cv = box.querySelector('canvas');
     const g = cv.getContext('webgl', { premultipliedAlpha: true, alpha: true, powerPreference: 'low-power' });
     if (!g) return null;
-    const imgs = await photos;
+    const imgs = await Promise.all([load(photo.image), load(photo.relief)]);
     const q = Math.min(devicePixelRatio || 1, 1.5), w = Math.min(945, Math.round(box.offsetWidth * q));
-    cv.width = w; cv.height = Math.round(w * 735 / 630);
+    cv.width = w; cv.height = Math.round(w * imgs[0].height / imgs[0].width);
     const mk = (type, src) => { const s = g.createShader(type); g.shaderSource(s, src); g.compileShader(s); return s; };
     const pr = g.createProgram();
     g.attachShader(pr, mk(g.VERTEX_SHADER, 'attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}'));
@@ -160,8 +159,8 @@
   };
   const one = document.querySelector('.one'), two = document.querySelector('.two');
   let paint1 = null, paint2 = null;
-  light(one).then(p => { paint1 = p; }).catch(() => {});
-  light(two).then(p => { paint2 = p; }).catch(() => {});
+  light(one, PHOTO).then(p => { paint1 = p; }).catch(() => {});
+  light(two, PHOTO_BUNKER).then(p => { paint2 = p; }).catch(() => {});
   const aim = { x: innerWidth / 2, y: innerHeight / 2, last: -9999 };
   addEventListener('pointermove', e => { aim.x = e.clientX; aim.y = e.clientY; aim.last = performance.now(); });
 
@@ -266,7 +265,7 @@
           const r = two.getBoundingClientRect(), on = part(bp, .5, .85), auto = ms - aim.last > 2500;
           const ax = auto ? .5 + Math.sin(ms / 1400) * .55 : (aim.x - r.left) / r.width, ay = auto ? .8 + Math.sin(ms / 1900) * .15 : 1 - (aim.y - r.top) / r.height;
           const wob = .8 + .2 * Math.sin(ms / 1300);
-          paint2(ax, ay, 1.15 * wob * part(bp, .34, .5), 1.15 * (1.6 - wob) * part(bp, .4, .6), on, .04 + .96 * on);
+          paint2(ax, ay, 1.15 * wob * part(bp, .34, .5), 1.15 * (1.6 - wob) * part(bp, .4, .6), .5 * on, .04 + .7 * on);
         }
       }
       pin.style.setProperty('--s', .72 + .28 * part(bp, .4, .85));
