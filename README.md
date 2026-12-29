@@ -8,3 +8,5 @@ Site statique, sans installation.
 - Animations : `script.js`
 
 Hébergement : GitHub Pages, branche `main`, dossier racine.
+
+À chaque modification de `style.css` ou d'un fichier `.js`, augmenter le numéro `?v=` dans `index.html` : les navigateurs chargent alors tout de suite la nouvelle version.
